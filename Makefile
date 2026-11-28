@@ -1,6 +1,7 @@
 CC = gcc
-CFLAGS = -std=c99 -Wall -Wextra -O3 -fPIC
-LIB_NAME = libdryad.a
+
+CFLAGS = -std=c99 -Wall -Wextra -O3 -fvisibility=hidden
+NAME = libdryad.a
 
 INC_DIRS = include
 INC_FLAGS = $(addprefix -I,$(INC_DIRS))
@@ -15,17 +16,16 @@ ifeq ($(BACKEND),ALSA)
 endif
 
 PKG_CFLAGS = $(shell pkg-config --cflags $(PKGS))
-PKG_LIBS   = $(shell pkg-config --libs $(PKGS))
 
 SRCS = $(shell find src -name "*.c")
 OBJS = $(SRCS:%.c=build/%.o)
 DEPS = $(OBJS:.o=.d)
 
-all: $(LIB_NAME)
+all: $(NAME)
 
 -include $(DEPS)
 
-$(LIB_NAME): $(OBJS)
+$(NAME): $(OBJS)
 	@echo "Archiving $@..."
 	@ar rcs $@ $(OBJS)
 
@@ -36,12 +36,19 @@ build/%.o: %.c
 
 clean:
 	@echo "Cleaning..."
-	rm -rf build $(LIB_NAME)
+	rm -rf build $(NAME)
 
-print-pkgs:
-	@echo $(PKGS)
+print-libs:
+	@echo $(abspath libdryad.a)
+	@pkg-config --libs $(PKGS)
 
 print-incs:
-	@echo $(INC_DIRS)
+	@for dir in $(INC_FLAGS); do \
+	    case $$dir in \
+	        -I*) echo -n "-I$(abspath $${dir#-I}) " ;; \
+	        *) echo -n "$$dir " ;; \
+	    esac; \
+	done
+	@echo
 
-.PHONY: all clean print-pkgs print-incs
+.PHONY: all clean print-libs print-incs
